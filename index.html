@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pro Drawing App</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial;
+        }
+
+        body {
+            background: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .topbar {
+            height: 50px;
+            background: #111827;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .topbar h1 {
+            font-size: 14px;
+            color: #93c5fd;
+        }
+
+        .tools {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 80px;
+            background: #111827;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .color {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .active {
+            border: 2px solid white;
+        }
+
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0b1220;
+        }
+
+        canvas {
+            background: white;
+            border-radius: 10px;
+            touch-action: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .rightbar {
+            width: 140px;
+            background: #111827;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input[type=range] {
+            width: 100%;
+        }
+
+        @media(max-width:768px) {
+
+            .sidebar,
+            .rightbar {
+                width: 60px;
+            }
+
+            button {
+                font-size: 10px;
+                padding: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="topbar">
+        <h1>🎨 Paint</h1>
+        <div class="tools">
+            <button onclick="setTool('brush')">Brush</button>
+            <button onclick="setTool('eraser')">Eraser</button>
+            <button onclick="undo()">Undo</button>
+            <button onclick="redo()">Redo</button>
+            <button onclick="clearCanvas()">Clear</button>
+            <button onclick="saveImage()">Save</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="sidebar">
+            <div class="color active" style="background:black" onclick="setColor(this,'black')"></div>
+            <div class="color" style="background:red" onclick="setColor(this,'red')"></div>
+            <div class="color" style="background:blue" onclick="setColor(this,'blue')"></div>
+            <div class="color" style="background:green" onclick="setColor(this,'green')"></div>
+            <div class="color" style="background:orange" onclick="setColor(this,'orange')"></div>
+            <div class="color" style="background:pink" onclick="setColor(this,'pink')"></div>
+            <div class="color" style="background:white" onclick="setColor(this,'white')"></div>
+            <div class="color" style="background:brown" onclick="setColor(this,'brown')"></div>
+            <div class="color" style="background:purple" onclick="setColor(this,'purple')"></div>
+            <div class="color" style="background:yellow" onclick="setColor(this,'yellow')"></div>
+
+        </div>
+
+        <div class="canvas-area">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="rightbar">
+            <label>Brush Size</label>
+            <input type="range" id="size" min="1" max="40" value="6" />
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        let drawing = false;
+        let tool = "brush";
+        let color = "black";
+        let last = { x: 0, y: 0 };
+
+        let history = [];
+        let redoStack = [];
+
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = canvas.offsetWidth * dpr;
+            canvas.height = canvas.offsetHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function drawLine(x, y) {
+            ctx.lineWidth = document.getElementById('size').value;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = tool === 'eraser' ? 'white' : color;
+
+            ctx.beginPath();
+            ctx.moveTo(last.x, last.y);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+
+            last = { x, y };
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+            e.preventDefault();
+            drawing = true;
+            last = { x: e.offsetX, y: e.offsetY };
+            save();
+        });
+
+        canvas.addEventListener("pointermove", e => {
+            e.preventDefault();
+            if (!drawing) return;
+            drawLine(e.offsetX, e.offsetY);
+        });
+
+        canvas.addEventListener("pointerup", () => drawing = false);
+        canvas.addEventListener("pointerleave", () => drawing = false);
+
+        function setTool(t) { tool = t; }
+
+        function setColor(el, c) {
+            color = c;
+            document.querySelectorAll('.color').forEach(x => x.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function save() { history.push(canvas.toDataURL()); }
+
+        function undo() {
+            if (history.length > 1) {
+                redoStack.push(history.pop());
+                let img = new Image();
+                img.src = history[history.length - 1];
+                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function redo() {
+            if (redoStack.length) {
+                let state = redoStack.pop();
+                history.push(state);
+                let img = new Image();
+                img.src = state;
+                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            save();
+        }
+
+        function saveImage() {
+            let a = document.createElement('a');
+            a.download = "pro-drawing.png";
+            a.href = canvas.toDataURL();
+            a.click();
+        }
+    </script>
+
+</body>
+
+</html>
