@@ -14,13 +14,18 @@
             font-family: Arial;
         }
 
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
         body {
             background: #0f172a;
             color: white;
             display: flex;
             flex-direction: column;
             height: 100vh;
-            overflow: hidden;
         }
 
         .topbar {
@@ -62,6 +67,7 @@
             flex: 1;
             display: flex;
             overflow: hidden;
+            height: calc(100vh - 50px);
         }
 
         .sidebar {
@@ -92,6 +98,7 @@
             align-items: center;
             justify-content: center;
             background: #0b1220;
+            overflow: hidden;
         }
 
         canvas {
@@ -100,6 +107,7 @@
             touch-action: none;
             width: 100%;
             height: 100%;
+            display: block;
         }
 
         .rightbar {
@@ -116,10 +124,24 @@
         }
 
         @media(max-width:768px) {
+            .container {
+                flex-direction: column;
+                height: calc(100vh - 50px);
+            }
 
             .sidebar,
             .rightbar {
-                width: 60px;
+                width: 100%;
+                flex-direction: row;
+                justify-content: center;
+                flex-wrap: wrap;
+                padding: 5px;
+            }
+
+            .canvas-area {
+                flex: 1;
+                width: 100%;
+                height: 100%;
             }
 
             button {
@@ -157,7 +179,6 @@
             <div class="color" style="background:brown" onclick="setColor(this,'brown')"></div>
             <div class="color" style="background:purple" onclick="setColor(this,'purple')"></div>
             <div class="color" style="background:yellow" onclick="setColor(this,'yellow')"></div>
-
         </div>
 
         <div class="canvas-area">
