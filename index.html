@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pro Drawing App</title>
+    <title>Drawing App</title>
 
     <style>
         * {
@@ -25,9 +25,10 @@
             color: white;
             display: flex;
             flex-direction: column;
-            height: 100vh;
+            height: 100dvh;
         }
 
+        /* TOP BAR */
         .topbar {
             height: 50px;
             background: #111827;
@@ -63,13 +64,15 @@
             background: #2563eb;
         }
 
+        /* MAIN LAYOUT */
         .container {
             flex: 1;
             display: flex;
             overflow: hidden;
-            height: calc(100vh - 50px);
+            min-height: 0;
         }
 
+        /* LEFT BAR */
         .sidebar {
             width: 80px;
             background: #111827;
@@ -92,24 +95,23 @@
             border: 2px solid white;
         }
 
+        /* CANVAS AREA */
         .canvas-area {
             flex: 1;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #0b1220;
             overflow: hidden;
         }
 
+        /* CANVAS */
         canvas {
-            background: white;
-            border-radius: 10px;
-            touch-action: none;
             width: 100%;
             height: 100%;
             display: block;
+            background: white;
+            touch-action: none;
         }
 
+        /* RIGHT BAR */
         .rightbar {
             width: 140px;
             background: #111827;
@@ -124,9 +126,9 @@
         }
 
         @media(max-width:768px) {
+
             .container {
                 flex-direction: column;
-                height: calc(100vh - 50px);
             }
 
             .sidebar,
@@ -135,13 +137,6 @@
                 flex-direction: row;
                 justify-content: center;
                 flex-wrap: wrap;
-                padding: 5px;
-            }
-
-            .canvas-area {
-                flex: 1;
-                width: 100%;
-                height: 100%;
             }
 
             button {
@@ -155,7 +150,7 @@
 <body>
 
     <div class="topbar">
-        <h1>🎨 Paint</h1>
+        <h1>🎨 Paint App</h1>
         <div class="tools">
             <button onclick="setTool('brush')">Brush</button>
             <button onclick="setTool('eraser')">Eraser</button>
@@ -193,6 +188,7 @@
     </div>
 
     <script>
+
         const canvas = document.getElementById("canvas");
         const ctx = canvas.getContext("2d");
 
@@ -206,19 +202,24 @@
 
         function resize() {
             const dpr = window.devicePixelRatio || 1;
-            canvas.width = canvas.offsetWidth * dpr;
-            canvas.height = canvas.offsetHeight * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const rect = canvas.getBoundingClientRect();
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
         }
 
-        window.addEventListener('resize', resize);
-        resize();
+        window.addEventListener("resize", resize);
+        window.addEventListener("load", resize);
 
+        /* DRAW */
         function drawLine(x, y) {
-            ctx.lineWidth = document.getElementById('size').value;
+            ctx.lineWidth = document.getElementById("size").value;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            ctx.strokeStyle = tool === 'eraser' ? 'white' : color;
+            ctx.strokeStyle = tool === "eraser" ? "white" : color;
 
             ctx.beginPath();
             ctx.moveTo(last.x, last.y);
@@ -228,15 +229,14 @@
             last = { x, y };
         }
 
+        /* EVENTS */
         canvas.addEventListener("pointerdown", e => {
-            e.preventDefault();
             drawing = true;
             last = { x: e.offsetX, y: e.offsetY };
             save();
         });
 
         canvas.addEventListener("pointermove", e => {
-            e.preventDefault();
             if (!drawing) return;
             drawLine(e.offsetX, e.offsetY);
         });
@@ -244,22 +244,29 @@
         canvas.addEventListener("pointerup", () => drawing = false);
         canvas.addEventListener("pointerleave", () => drawing = false);
 
-        function setTool(t) { tool = t; }
-
-        function setColor(el, c) {
-            color = c;
-            document.querySelectorAll('.color').forEach(x => x.classList.remove('active'));
-            el.classList.add('active');
+        /* TOOL */
+        function setTool(t) {
+            tool = t;
         }
 
-        function save() { history.push(canvas.toDataURL()); }
+        /* COLOR */
+        function setColor(el, c) {
+            color = c;
+            document.querySelectorAll(".color").forEach(x => x.classList.remove("active"));
+            el.classList.add("active");
+        }
+
+        /* HISTORY */
+        function save() {
+            history.push(canvas.toDataURL());
+        }
 
         function undo() {
             if (history.length > 1) {
                 redoStack.push(history.pop());
                 let img = new Image();
                 img.src = history[history.length - 1];
-                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                img.onload = () => ctx.drawImage(img, 0, 0);
             }
         }
 
@@ -269,21 +276,24 @@
                 history.push(state);
                 let img = new Image();
                 img.src = state;
-                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                img.onload = () => ctx.drawImage(img, 0, 0);
             }
         }
 
+        /* CLEAR */
         function clearCanvas() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             save();
         }
 
+        /* SAVE */
         function saveImage() {
-            let a = document.createElement('a');
-            a.download = "pro-drawing.png";
+            let a = document.createElement("a");
+            a.download = "drawing.png";
             a.href = canvas.toDataURL();
             a.click();
         }
+
     </script>
 
 </body>
